@@ -1,0 +1,8 @@
+Hello {name},
+
+This is a sales follow-up reminder regarding:
+
+Event: {event}
+
+Regards,
+Sales Team

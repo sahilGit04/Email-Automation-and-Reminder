@@ -1,0 +1,11 @@
+Hello {name},
+
+This is a reminder for:
+
+Event: {event}
+Date: {date}
+
+Please do not miss it.
+
+Regards,
+Automation Team

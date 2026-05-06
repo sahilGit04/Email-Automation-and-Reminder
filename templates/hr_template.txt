@@ -1,0 +1,9 @@
+Hello {name},
+
+This is an HR reminder regarding:
+
+Event: {event}
+Date: {date}
+
+Regards,
+HR Team

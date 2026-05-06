@@ -1,0 +1,8 @@
+Hello {name},
+
+This is a payment reminder.
+
+Invoice Due Date: {date}
+
+Regards,
+Finance Department

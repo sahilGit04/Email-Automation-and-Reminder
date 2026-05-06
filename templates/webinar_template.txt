@@ -1,0 +1,10 @@
+Hello {name},
+
+You are invited to attend:
+
+{event}
+
+Date: {date}
+
+Regards,
+Training Team
