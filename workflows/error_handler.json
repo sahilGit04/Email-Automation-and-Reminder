@@ -1,0 +1,10 @@
+{
+  "name": "MailFlowX Error Handler",
+  "nodes": [
+    {"parameters": {}, "id": "error-trigger", "name": "Error Trigger", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1, "position": [0, 0]},
+    {"parameters": {"resource": "message", "operation": "post", "channel": "REPLACE_ME_SLACK_CHANNEL", "text": "Workflow {{$json.workflow.name}} failed at {{$json.execution.lastNodeExecuted}}: {{$json.execution.error.message}}"}, "id": "error-slack", "name": "Report Workflow Error", "type": "n8n-nodes-base.slack", "typeVersion": 2.2, "position": [260, 0], "retryOnFail": true, "maxTries": 3, "waitBetweenTries": 2000, "credentials": {"slackApi": {"id": "", "name": "Configure Slack account"}}}
+  ],
+  "connections": {"Error Trigger": {"main": [[{"node": "Report Workflow Error", "type": "main", "index": 0}]]}, "Report Workflow Error": {"main": [[]]}},
+  "settings": {"executionOrder": "v1"}
+}
+

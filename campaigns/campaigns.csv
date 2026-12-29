@@ -1,5 +1,0 @@
-subject,template,department,event,date
-HR Interview Reminder,hr_template,HR,Interview Session,2026-05-10
-Sales Followup,sales_template,Sales,Lead Followup,2026-05-11
-Finance Payment Reminder,payment_template,Finance,Invoice Due,2026-05-15
-Training Webinar,webinar_template,Training,Python Webinar,2026-05-18

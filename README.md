@@ -1,396 +1,93 @@
-# 📧 MailFlowX – Email Automation Platform
-# 📌 Project Overview
+# MailFlowX
 
-Enterprise Email Automation Platform is a Python-based automation system designed to simulate real-world business communication workflows used by HR teams, sales departments, finance teams, trainers, and operations teams.
+MailFlowX is a local email automation project built with Python. It combines a FastAPI service, SQLite storage, Gemini email classification, a Streamlit dashboard, and n8n workflows for email and Slack integrations.
 
-The platform automates:
-- scheduled reminders
-- follow-up emails
-- campaign notifications
-- webinar alerts
-- payment reminders
-- onboarding notifications
+## What it does
 
-The project includes:
-- automated scheduling system
-- email queue management
-- analytics tracking
-- reporting engine
-- multi-template campaign workflows
-- Streamlit dashboard for monitoring and visualization
+- Accepts inbound email data through an API and classifies it by category and priority.
+- Detects repeated messages with a unique message ID.
+- Extracts meeting details and can summarize an email thread.
+- Creates reply drafts for human review. A reviewer can edit, approve, queue, or reject a reply.
+- Stores inbound messages, contacts, campaigns, outbound queue items, and processing logs in SQLite.
+- Processes due queue items with retry handling. `DRY_RUN=true` keeps messages pending and prevents SMTP sends.
+- Shows inbox review, queue status, activity logs, and summary charts in Streamlit.
+- Uses n8n for email triggers and Slack or optional Google Calendar actions.
 
-This project demonstrates practical backend automation concepts and operational tooling commonly used in modern organizations.
+## Design and skills shown
 
----
+The project separates API routes, database access, AI calls, and email workflow logic into different modules. Pydantic models validate classification output. SQLite constraints help prevent duplicate inbound messages. API routes use an `X-API-Key` check, and generated replies require human approval before entering the outbound queue. Tests cover classification validation and fallback, duplicate handling, reply approval, and SMTP retry behavior.
 
-# 🚀 Industry Relevance
-
-Many companies automate repetitive communication tasks to improve:
-- operational efficiency
-- customer engagement
-- internal coordination
-- employee productivity
-
-This project simulates workflows used in:
-- HR automation systems
-- CRM follow-up systems
-- training platforms
-- finance reminder systems
-- productivity tools
-
----
-
-# ✨ Features
-
-## Core Features
-- Automated email scheduling
-- SMTP-based email sending
-- Personalized email templates
-- CSV-based contact management
-- Multi-template campaign engine
-- Department-specific campaigns
-- Retry mechanism for failed emails
-- Queue management system
-- Logging and monitoring
-- CSV report generation
-
----
-
-## Dashboard Features
-- Enterprise-style Streamlit dashboard
-- KPI analytics cards
-- Department usage analytics
-- Campaign performance tracking
-- Queue monitoring
-- Report downloads
-- System logs viewer
-- Success vs failure analytics
-- Daily email volume trends
-
----
-
-# 🏢 Department Use Cases
-
-| Department | Use Case |
-|---|---|
-| HR | Interview reminders, onboarding emails |
-| Sales | Lead follow-ups, proposal reminders |
-| Finance | Invoice reminders, payroll alerts |
-| Training | Webinar notifications, session reminders |
-| Operations | Meeting alerts, task reminders |
-| Support | Customer feedback requests |
-
----
-
-# 🧠 System Workflow
+## Architecture
 
 ```text
-Contacts CSV
-      ↓
-Campaign Configuration
-      ↓
-Template Selection
-      ↓
-Queue Generation
-      ↓
-Scheduler Execution
-      ↓
-SMTP Email Sending
-      ↓
-Analytics Tracking
-      ↓
-Logs + CSV Reports
+Email trigger -> n8n -> FastAPI -> Gemini and SQLite
+                            |             |
+                      Slack / Calendar   Streamlit dashboard
 ```
 
----
+The dashboard calls FastAPI, so data and actions use the same API as n8n.
 
-# 🛠️ Tech Stack
+## n8n workflows
 
-| Technology | Purpose |
-|---|---|
-| Python | Core backend development |
-| Pandas | CSV processing and analytics |
-| Streamlit | Dashboard UI |
-| Plotly | Interactive charts |
-| SMTP | Email automation |
-| Schedule | Task scheduling |
-| Dotenv | Environment variable security |
-| Logging | Monitoring system |
+The workflow exports are in `workflows/`. They are portable starter workflows; add credentials after importing them into your own n8n instance.
 
----
+| File | What it does |
+| --- | --- |
+| `inbound_email_processor.json` | Watches an email inbox, calls the classify endpoint, skips duplicate messages, routes by category and priority, and sends review or meeting notifications. |
+| `process_outbound_queue.json` | Runs on a schedule, asks the API to process due queue items, and posts a Slack alert if any fail. |
+| `error_handler.json` | Posts a Slack message when a workflow using it fails. Select it in the other workflow’s settings after import. |
 
-# 📂 Project Structure
+The workflow JSON does not include working credentials. Replace the API key and Slack channel placeholders in n8n, then connect your own email, Slack, and optional Calendar credentials. Keep credential values in n8n’s credential store, not in exported JSON. For a project presentation, show the inbound path from email trigger to classification and review, then show the scheduled queue and error notification paths.
 
-```text
-enterprise-email-automation-platform/
-│
-├── analytics/
-│   └── analytics.csv
-│
-├── campaigns/
-│   └── campaigns.csv
-│
-├── dashboard/
-│   └── app.py
-│
-├── data/
-│   └── contacts.csv
-│
-├── logs/
-│   └── app.log
-│
-├── outputs/
-│   └── reports.csv
-│
-├── queue/
-│   └── pending_queue.csv
-│
-├── src/
-│   ├── analytics.py
-│   ├── email_sender.py
-│   ├── queue_manager.py
-│   ├── report_generator.py
-│   ├── scheduler.py
-│   ├── template_manager.py
-│   └── utils.py
-│
-├── templates/
-│   ├── hr_template.txt
-│   ├── payment_template.txt
-│   ├── sales_template.txt
-│   └── webinar_template.txt
-│
-├── .env.example
-├── .gitignore
-├── main.py
-├── README.md
-└── requirements.txt
+## Run locally on Windows
+
+Use Python 3.12 or newer.
+
+1. Create and activate a virtual environment:
+   ```powershell
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   ```
+2. Install the pinned packages:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+3. Copy `.env.example` to `.env`. Set `API_KEY` and `GEMINI_API_KEY`. Keep `DRY_RUN=true` while testing.
+4. Start the API in one terminal:
+   ```powershell
+   uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+5. Start the dashboard in another activated terminal:
+   ```powershell
+   streamlit run dashboard/app.py
+   ```
+6. Optional: start n8n with `npx n8n`, then import the JSON files from `workflows/`. Set up the email and Slack credentials in n8n. Replace `REPLACE_ME_API_KEY` and `REPLACE_ME_SLACK_CHANNEL` in imported nodes with your local values. Configure Google Calendar credentials and its calendar ID only if you use that node. Keep real credentials out of exported workflow JSON.
+
+The database tables are created on API startup. The API does not automatically load old CSV data. The API key is required in the `X-API-Key` header for every route except `/health`.
+
+## Main API routes
+
+| Route | Purpose |
+| --- | --- |
+| `POST /inbound/classify` | Classify and store an inbound email |
+| `POST /inbound/draft-reply` | Generate a reply draft for a stored email |
+| `POST /inbound/summarize-thread` | Summarize a list of messages |
+| `PATCH /inbound/{id}/reply` | Save an edited reply |
+| `POST /inbound/replies/{id}/approve` | Approve and add a reply to the queue |
+| `POST /inbound/{id}/reject` | Reject a stored email |
+| `GET /inbound`, `GET /queue`, `GET /logs`, `GET /analytics` | View stored project data |
+| `POST /queue/process` | Process due outbound queue items |
+
+FastAPI’s interactive API page is available at `http://127.0.0.1:8000/docs` while the API is running.
+
+## Run tests
+
+```powershell
+python -m pytest -q
 ```
 
----
+Tests use a temporary SQLite database and fake email data. They do not send real email.
 
-# ⚙️ Installation Guide
+## Current limits
 
-## 1️⃣ Clone Repository
-
-```bash
-git clone 
-```
-
----
-
-## 2️⃣ Open Project Folder
-
-```bash
-cd enterprise-email-automation-platform
-```
-
----
-
-## 3️⃣ Create Virtual Environment
-
-### Windows
-
-```bash
-python -m venv venv
-venv\Scripts\activate
-```
-
-### Mac/Linux
-
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
----
-
-## 4️⃣ Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# 🔐 Environment Variables
-
-Create a `.env` file in the root directory.
-
-## Example
-
-```env
-EMAIL=your_email@gmail.com
-PASSWORD=your_gmail_app_password
-```
-
-⚠️ Never upload real credentials to GitHub.
-
----
-
-# ▶️ Running the Project
-
-## Run Backend Scheduler
-
-```bash
-python main.py
-```
-
----
-
-## Run Dashboard
-
-```bash
-streamlit run dashboard/app.py
-```
-
----
-
-# 📊 Dashboard Modules
-
-## Dashboard
-- KPI metrics
-- email statistics
-- department analytics
-- trend visualization
-
-## Campaign Analytics
-- campaign-wise performance
-- departmental email activity
-
-## Queue Monitor
-- pending queue tracking
-- processed queue monitoring
-
-## Reports
-- downloadable CSV reports
-- campaign summaries
-
-## System Logs
-- automation execution logs
-- failure monitoring
-
----
-
-# 📈 Analytics Included
-
-The system tracks:
-- successful emails
-- failed emails
-- active campaigns
-- department usage
-- success rate
-- campaign distribution
-- email volume trends
-
----
-
-# 📁 Sample Campaign Types
-
-| Campaign | Department |
-|---|---|
-| HR Interview Reminder | HR |
-| Payroll Notification | Finance |
-| Sales Followup | Sales |
-| Webinar Alert | Training |
-| Daily Standup Alert | Operations |
-
----
-
-# 📸 Screenshots
-
-## 📊 Dashboard Overview
-
-![Dashboard](images/dashboard.png)
-
----
-
-## 📈 Campaign Analytics
-
-![Analytics](images/analysis.png)
-
----
-
-## 🔄 Campaign Workflow
-
-![Workflow](images/campaign_workflow.png)
-
----
-
-## 📁 Reports Section
-
-![Reports](images/reports.png)
----
-
-# 🔒 Security Practices
-
-- Credentials stored using environment variables
-- `.env` excluded using `.gitignore`
-- Sensitive files not uploaded
-- Dry-run mode supported for safe testing
-
----
-
-# 📦 Output Files
-
-The system generates:
-- analytics CSV
-- automation logs
-- campaign reports
-- queue monitoring files
-
----
-
-# 🧪 Dry Run Mode
-
-The project supports safe simulation mode.
-
-```python
-dry_run=True
-```
-
-This allows:
-- testing workflows
-- generating reports
-- validating templates
-
-without sending real emails.
-
----
-
-# 🧠 Learning Outcomes
-
-Through this project, I learned:
-
-- backend automation systems
-- SMTP integration
-- workflow orchestration
-- queue management
-- analytics visualization
-- scheduling systems
-- modular architecture
-- logging and monitoring
-- operational tooling
-- dashboard development
-
----
-
-# 📌 Future Improvements
-
-Planned upgrades:
-- FastAPI backend
-- SQLite/PostgreSQL integration
-- Login authentication
-- Docker deployment
-- Cloud deployment
-- Real-time notifications
-- Role-based access control
-- AI-generated email templates
-
-# 👨‍💻 Author
-
-Sahil
-
-Engineering Student | Python Developer | Automation Enthusiast
-
----
+Gemini requires a valid API key and can be subject to provider rate limits. Gmail, Slack, and Google Calendar credentials must be configured in n8n or the local environment before those integrations can run. With `DRY_RUN=true`, outbound email stays queued and is not sent.

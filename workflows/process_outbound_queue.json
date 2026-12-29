@@ -1,0 +1,11 @@
+{
+  "name": "Process Outbound Queue",
+  "nodes": [
+    {"parameters": {"rule": {"interval": [{"field": "minutes", "minutesInterval": 5}]}}, "id": "schedule", "name": "Every Five Minutes", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2, "position": [0, 0]},
+    {"parameters": {"method": "POST", "url": "http://127.0.0.1:8000/queue/process", "sendHeaders": true, "headerParameters": {"parameters": [{"name": "X-API-Key", "value": "REPLACE_ME_API_KEY"}]}, "options": {}}, "id": "queue-http", "name": "Process Queue", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2, "position": [240, 0], "retryOnFail": true, "maxTries": 3, "waitBetweenTries": 2000},
+    {"parameters": {"conditions": {"conditions": [{"leftValue": "={{$json.failed.length}}", "rightValue": 0, "operator": {"type": "number", "operation": "gt"}}]}}, "id": "failure-check", "name": "Any Failures", "type": "n8n-nodes-base.if", "typeVersion": 2.2, "position": [480, 0]},
+    {"parameters": {"resource": "message", "operation": "post", "channel": "REPLACE_ME_SLACK_CHANNEL", "text": "MailFlowX queue failures: {{JSON.stringify($json.failed)}}"}, "id": "failure-slack", "name": "Notify Failures", "type": "n8n-nodes-base.slack", "typeVersion": 2.2, "position": [720, 120], "retryOnFail": true, "maxTries": 3, "waitBetweenTries": 2000, "credentials": {"slackApi": {"id": "", "name": "Configure Slack account"}}}
+  ],
+  "connections": {"Every Five Minutes": {"main": [[{"node": "Process Queue", "type": "main", "index": 0}]]}, "Process Queue": {"main": [[{"node": "Any Failures", "type": "main", "index": 0}]]}, "Any Failures": {"main": [[{"node": "Notify Failures", "type": "main", "index": 0}], []]}}
+}
+
